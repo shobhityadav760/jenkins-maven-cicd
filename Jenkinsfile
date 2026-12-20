@@ -14,7 +14,7 @@ pipeline {
         DOCKER_USER = 'ubuntu'
         APP_NAME = 'jenkins-maven-cicd'
         APP_PORT = '8083'
-        IMAGE_TAG = '1.0.4'
+        IMAGE_TAG = '1.0.5'
         SSH_KEY = '/var/lib/jenkins/.ssh/agent_key'
     }
 
@@ -114,7 +114,7 @@ PY
             ssh -i /var/lib/jenkins/.ssh/agent_key \
                 -o StrictHostKeyChecking=accept-new \
                 ubuntu@172.31.9.45 \
-                'cd /home/ubuntu/jenkins-maven-cicd && docker build -t jenkins-maven-cicd:1.0.4 .'
+                'cd /home/ubuntu/jenkins-maven-cicd && docker build -t jenkins-maven-cicd:1.0.5 .'
         '''
     }
 }
