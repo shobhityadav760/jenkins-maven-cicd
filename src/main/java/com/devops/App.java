@@ -11,10 +11,10 @@ public class App {
         return "Hello from Jenkins + Maven + Docker CI/CD Pipeline!";
     }
 
-    public static void main(String[] args) throws IOException {
+    public static HttpServer startServer(int port) throws IOException {
 
         HttpServer server = HttpServer.create(
-            new InetSocketAddress("0.0.0.0", 8081), 0
+            new InetSocketAddress("0.0.0.0", port), 0
         );
 
         server.createContext("/", exchange -> {
@@ -24,6 +24,7 @@ public class App {
             exchange.getResponseHeaders().set(
                 "Content-Type", "text/plain; charset=UTF-8"
             );
+
             exchange.sendResponseHeaders(200, data.length);
             exchange.getResponseBody().write(data);
             exchange.close();
@@ -38,12 +39,18 @@ public class App {
             exchange.getResponseHeaders().set(
                 "Content-Type", "application/json"
             );
+
             exchange.sendResponseHeaders(200, data.length);
             exchange.getResponseBody().write(data);
             exchange.close();
         });
 
         server.start();
+        return server;
+    }
+
+    public static void main(String[] args) throws IOException {
+        startServer(8081);
         System.out.println("Application running on port 8081");
     }
 }
