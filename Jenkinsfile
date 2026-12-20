@@ -1,4 +1,5 @@
 pipeline {
+
     agent any
 
     tools {
@@ -10,6 +11,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -25,6 +27,22 @@ pipeline {
         stage('Test') {
             steps {
                 sh 'mvn test'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube-Server') {
+                    sh 'mvn sonar:sonar -Dsonar.projectKey=jenkins-maven-cicd'
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
             }
         }
 
@@ -51,7 +69,6 @@ pipeline {
                     sh '''
                         set +x
                         umask 077
-
                         trap 'rm -f nexus-settings.xml' EXIT
 
                         python3 - <<'PY'
@@ -86,7 +103,7 @@ PY
         }
 
         success {
-            echo 'Maven artifact successfully deployed to Nexus!'
+            echo 'Maven + SonarQube + Nexus pipeline completed successfully!'
         }
 
         failure {
