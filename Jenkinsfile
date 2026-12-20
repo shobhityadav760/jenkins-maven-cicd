@@ -1,5 +1,4 @@
 pipeline {
-
     agent any
 
     tools {
@@ -10,8 +9,16 @@ pipeline {
         timestamps()
     }
 
-    stages {
+    environment {
+        DOCKER_HOST_IP = '172.31.9.45'
+        DOCKER_USER = 'ubuntu'
+        APP_NAME = 'jenkins-maven-cicd'
+        APP_PORT = '8083'
+        IMAGE_TAG = '1.0.3'
+        SSH_KEY = '/var/lib/jenkins/.ssh/agent_key'
+    }
 
+    stages {
         stage('Checkout') {
             steps {
                 checkout scm
@@ -95,6 +102,58 @@ PY
                 }
             }
         }
+
+        stage('Docker Build') {
+    steps {
+        sh '''
+            scp -i /var/lib/jenkins/.ssh/agent_key \
+                -o StrictHostKeyChecking=accept-new \
+                Dockerfile target/jenkins-maven-cicd-*.jar \
+                ubuntu@172.31.9.45:/home/ubuntu/jenkins-maven-cicd/
+
+            ssh -i /var/lib/jenkins/.ssh/agent_key \
+                -o StrictHostKeyChecking=accept-new \
+                ubuntu@172.31.9.45 \
+                'cd /home/ubuntu/jenkins-maven-cicd && docker build -t jenkins-maven-cicd:1.0.3 .'
+        '''
+    }
+}
+                                  
+       
+
+       stage('Docker Deploy') {
+    steps {
+        sh '''
+            ssh -i ${SSH_KEY} \
+                -o BatchMode=yes \
+                -o StrictHostKeyChecking=accept-new \
+                ${DOCKER_USER}@${DOCKER_HOST_IP} "
+                    docker rm -f ${APP_NAME} 2>/dev/null || true
+
+                    docker run -d \
+                        --name ${APP_NAME} \
+                        --restart unless-stopped \
+                        -p ${APP_PORT}:8081 \
+                        ${APP_NAME}:${IMAGE_TAG}
+                "
+        '''
+    }
+}
+
+                                 
+
+        stage('Docker Health Check') {
+            steps {
+                sh '''
+                    sleep 5
+
+                    ssh -i ${SSH_KEY} \
+                        -o BatchMode=yes \
+                        ${DOCKER_USER}@${DOCKER_HOST_IP} \
+                        "curl -fsS http://localhost:${APP_PORT}/health"
+                '''
+            }
+        }
     }
 
     post {
@@ -103,7 +162,7 @@ PY
         }
 
         success {
-            echo 'Maven + SonarQube + Nexus pipeline completed successfully!'
+            echo 'Maven + SonarQube + Nexus + Docker CI/CD pipeline completed successfully!'
         }
 
         failure {
