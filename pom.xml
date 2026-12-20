@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.devops</groupId>
     <artifactId>jenkins-maven-cicd</artifactId>
-    <version>1.0.3</version>
+    <version>1.0.4</version>
     <packaging>jar</packaging>
     <name>Jenkins Maven CI/CD Demo</name>
     <description>Java application built using Maven and Jenkins</description>
