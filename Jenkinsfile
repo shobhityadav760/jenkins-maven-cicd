@@ -10,7 +10,6 @@ pipeline {
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 checkout scm
@@ -41,6 +40,44 @@ pipeline {
                                  fingerprint: true
             }
         }
+
+        stage('Deploy to Nexus') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'nexus-deploy-credentials',
+                    usernameVariable: 'NEXUS_USERNAME',
+                    passwordVariable: 'NEXUS_PASSWORD'
+                )]) {
+                    sh '''
+                        set +x
+                        umask 077
+
+                        trap 'rm -f nexus-settings.xml' EXIT
+
+                        python3 - <<'PY'
+import os
+import xml.etree.ElementTree as ET
+
+settings = ET.Element("settings")
+servers = ET.SubElement(settings, "servers")
+server = ET.SubElement(servers, "server")
+
+ET.SubElement(server, "id").text = "nexus-releases"
+ET.SubElement(server, "username").text = os.environ["NEXUS_USERNAME"]
+ET.SubElement(server, "password").text = os.environ["NEXUS_PASSWORD"]
+
+ET.ElementTree(settings).write(
+    "nexus-settings.xml",
+    encoding="utf-8",
+    xml_declaration=True
+)
+PY
+
+                        mvn -s nexus-settings.xml deploy -DskipTests
+                    '''
+                }
+            }
+        }
     }
 
     post {
@@ -49,11 +86,11 @@ pipeline {
         }
 
         success {
-            echo 'Maven CI/CD Pipeline completed successfully!'
+            echo 'Maven artifact successfully deployed to Nexus!'
         }
 
         failure {
-            echo 'Maven CI/CD Pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check the console output.'
         }
     }
 }
